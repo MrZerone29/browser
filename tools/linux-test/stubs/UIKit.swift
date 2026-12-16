@@ -148,8 +148,9 @@ public class UIView: UIResponder {
     public var tag = 0
     public var gestureRecognizers: [UIGestureRecognizer]? = []
     public var window: UIWindow?
-    public override init() { super.init() }
-    public init(frame: CGRect) { super.init(); self.frame = frame }
+    // Mirrors UIKit: -[UIView init] is a convenience initializer, so there is
+    // no init() to override. A default argument keeps super.init() working.
+    public init(frame: CGRect = CGRect()) { super.init(); self.frame = frame }
     public required init?(coder: NSCoder) { super.init() }
     public func addSubview(_ view: UIView) {}
     public func insertSubview(_ view: UIView, belowSubview siblingSubview: UIView) {}
@@ -173,9 +174,8 @@ public class UIWindow: UIView {
     public var rootViewController: UIViewController?
     public var isKeyWindow = true
     public var windowScene: UIWindowScene?
-    public init(windowScene: UIWindowScene) { super.init() }
-    public override init() { super.init() }
-    public required init?(coder: NSCoder) { super.init() }
+    public init(windowScene: UIWindowScene) { super.init(frame: CGRect()) }
+    public required init?(coder: NSCoder) { super.init(frame: CGRect()) }
     public func makeKeyAndVisible() {}
     public func makeKey() {}
 }
@@ -339,8 +339,9 @@ public class UIButton: UIView {
     public var titleLabel: UILabel?
     public var isEnabled = true
     public var isSelected = false
-    public init(type: ButtonType) { super.init() }
-    public required init?(coder: NSCoder) { super.init() }
+    public override init(frame: CGRect) { super.init(frame: frame) }
+    public convenience init(type: ButtonType) { self.init(frame: CGRect()) }
+    public required init?(coder: NSCoder) { super.init(frame: CGRect()) }
     public func setTitle(_ title: String?, for state: UIControl.State) {}
     public func setImage(_ image: UIImage?, for state: UIControl.State) {}
     public func addTarget(_ target: Any?, action: Selector?, for controlEvents: UIControl.Event) {}
@@ -348,8 +349,8 @@ public class UIButton: UIView {
 public class UISwitch: UIView {
     public var isOn = false
     public var onTintColor: UIColor?
-    public override init() { super.init() }
-    public required init?(coder: NSCoder) { super.init() }
+    public override init(frame: CGRect = CGRect()) { super.init(frame: frame) }
+    public required init?(coder: NSCoder) { super.init(frame: CGRect()) }
     public func addTarget(_ target: Any?, action: Selector?, for controlEvents: UIControl.Event) {}
 }
 public class UIImageView: UIView {
@@ -386,8 +387,8 @@ public final class UITextField: UIView {
     public var rightViewMode: ViewMode = .never
     public var delegate: UITextFieldDelegate?
     public var isSecureTextEntry = false
-    public override init() { super.init() }
-    public required init?(coder: NSCoder) { super.init() }
+    public override init(frame: CGRect = CGRect()) { super.init(frame: frame) }
+    public required init?(coder: NSCoder) { super.init(frame: CGRect()) }
     public func becomeFirstResponder() -> Bool { true }
     public func resignFirstResponder() -> Bool { true }
     public var isFirstResponder: Bool { false }

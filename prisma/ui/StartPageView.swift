@@ -9,10 +9,6 @@ final class StartPageView: UIView, UITextFieldDelegate {
     private let subtitleLabel = UILabel()
     private let searchField = UITextField()
 
-    override convenience init() {
-        self.init(frame: .zero)
-    }
-
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = Theme.background

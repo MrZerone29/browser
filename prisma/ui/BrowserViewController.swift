@@ -23,7 +23,7 @@ final class BrowserViewController: UIViewController {
     private let homeButton = UIButton(type: .system)
     private let settingsButton = UIButton(type: .system)
     private var currentWebView: BrowserWebView?
-    private let startPage = StartPageView()
+    private let startPage = StartPageView(frame: .zero)
     var settingsPresenter: SettingsPresenter?
 
     init(configStore: ConfigStoring, scriptStore: UserScriptStore, gmStore: GMValueStore) {

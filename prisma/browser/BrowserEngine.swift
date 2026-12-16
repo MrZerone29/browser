@@ -6,7 +6,6 @@ import WebKit
 final class BrowserEngine {
     static let shared = BrowserEngine()
 
-    private let processPool = WKProcessPool()
     private var ruleList: WKContentRuleList?
     private var ruleListSignature: Int = 0
     private let ruleListStore = WKContentRuleListStore.default()
@@ -36,7 +35,6 @@ final class BrowserEngine {
 
     func baseConfiguration(scripts: [UserScript] = [], gmStoreJSON: String = "{}") -> WKWebViewConfiguration {
         let conf = WKWebViewConfiguration()
-        conf.processPool = processPool
         conf.websiteDataStore = dataStore
         conf.defaultWebpagePreferences.allowsContentJavaScript = config.javaScriptEnabled
         conf.preferences.javaScriptCanOpenWindowsAutomatically = false
