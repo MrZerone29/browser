@@ -8,7 +8,10 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // The DNS proxy extension writes to the shared group; keep the app copy
         // in sync at launch so the extension starts with current settings.
         let store = UserDefaultsConfigStore()
-        DNSProxySettings.save(store.load())
+        let config = store.load()
+        DNSProxySettings.save(enabled: config.dns.mode == .custom,
+                              servers: config.dns.activeServers,
+                              blocking: config.dns.isAdBlockingEnabled)
         // Leftover per-tab session storage from a previous launch is dropped;
         // the app itself never stores browsing history.
         WebHistoryCleaner.purgeLeftoverSessionStorage()

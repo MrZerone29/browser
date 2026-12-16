@@ -148,6 +148,29 @@ final class TabManagerTests: XCTestCase {
         XCTAssertEqual(evicted, [second.id])
     }
 
+    func testClosingTabEvictsItsWebView() {
+        let manager = TabManager(snapshotStore: MemoryStore(), config: config())
+        var evicted: [UUID] = []
+        manager.onEvict = { evicted.append($0) }
+        let a = manager.newTab()
+        let b = manager.newTab()
+        manager.close(a.id)
+        XCTAssertEqual(evicted, [a.id])
+        XCTAssertFalse(evicted.contains(b.id))
+    }
+
+    func testSelectingTabMakesItTheMostRecent() {
+        let manager = TabManager(snapshotStore: MemoryStore(), config: config(cached: 2))
+        var evicted: [UUID] = []
+        let a = manager.newTab()
+        _ = manager.newTab()
+        _ = manager.newTab()
+        manager.select(a.id)
+        manager.onEvict = { evicted.append($0) }
+        manager.evictIfNeeded()
+        XCTAssertFalse(evicted.contains(a.id), "newly selected tab must not be evicted")
+    }
+
     func testCloseAllEvictsEveryWebView() {
         let manager = TabManager(snapshotStore: MemoryStore(), config: config())
         var evicted: [UUID] = []

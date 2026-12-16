@@ -29,6 +29,11 @@ final class AddressBarTests: XCTestCase {
         XCTAssertTrue(url.contains("swift%20ui%20kit"))
     }
 
+    func testSearchEncodesReservedCharacters() {
+        let url = AddressBar.url(from: "a&b=c+d#e", engine: engine)?.absoluteString ?? ""
+        XCTAssertEqual(url, "https://duckduckgo.com/?q=a%26b%3Dc%2Bd%23e")
+    }
+
     func testSingleWordIsSearch() {
         let url = AddressBar.url(from: "swift", engine: SearchEngine.google)?.absoluteString ?? ""
         XCTAssertTrue(url.hasPrefix("https://www.google.com/search?q=swift"))

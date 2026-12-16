@@ -20,6 +20,8 @@ jobs:
   build:
     runs-on: macos-15
     timeout-minutes: 45
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
@@ -166,6 +168,24 @@ jobs:
           path: ${{ runner.temp }}/export/*.ipa
           if-no-files-found: error
           retention-days: 14
+
+      # Publishes the IPA on the Releases page. Skipped for pull requests and
+      # for forks, where the token is read-only.
+      - name: Publish release
+        if: github.event_name != 'pull_request' && github.event.pull_request.head.repo.fork != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" --clobber
+          else
+            gh release create "$TAG" "$IPA" \
+              --title "Prisma $TAG" \
+              --notes "Automated IPA build from ${GITHUB_SHA:0:7} ($GITHUB_REF_NAME).\n\nThe IPA is unsigned unless signing secrets are configured; re-sign it before installing on a device." \
+              --latest
+          fi
 
       - name: Clean keychain
         if: always()

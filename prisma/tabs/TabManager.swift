@@ -40,17 +40,22 @@ final class TabManager {
 
     func select(_ id: UUID) {
         guard let tab = tabs.first(where: { $0.id == id }) else { return }
-        tab.lastAccess = Date()
+        let now = Date()
+        // Never older than an untouched tab, otherwise tabs created in the
+        // same run loop tick can evict the one the user just opened.
+        tab.lastAccess = max(now, (tabs.map { $0.lastAccess }.max() ?? now).addingTimeInterval(0.001))
         selectedID = id
         onChange?()
     }
 
     func close(_ id: UUID) {
         guard let index = tabs.firstIndex(where: { $0.id == id }) else { return }
-        tabs.remove(at: index)
+        let closed = tabs.remove(at: index)
         if selectedID == id {
             selectedID = tabs.indices.contains(index) ? tabs[index].id : tabs.last?.id
         }
+        // Its web view must go too, not just its model.
+        onEvict?(closed.id)
         persist()
         onChange?()
     }

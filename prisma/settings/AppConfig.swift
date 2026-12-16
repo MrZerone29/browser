@@ -50,7 +50,11 @@ struct SearchEngine: Equatable {
     let template: String
 
     func url(for query: String) -> URL? {
-        let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? query
+        // .urlQueryAllowed leaves "&", "+", "=" and "#" intact, which would
+        // split a search like "a&b" into separate query parameters.
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&=+#?")
+        let encoded = query.addingPercentEncoding(withAllowedCharacters: allowed) ?? query
         return URL(string: template.replacingOccurrences(of: "{query}", with: encoded))
     }
 

@@ -49,7 +49,9 @@ final class SettingsViewController: UITableViewController {
 
     private func save() {
         configStore.save(config)
-        DNSProxySettings.save(config)
+        DNSProxySettings.save(enabled: config.dns.mode == .custom,
+                              servers: config.dns.activeServers,
+                              blocking: config.dns.isAdBlockingEnabled)
         NotificationCenter.default.post(name: .prismaSettingsChanged, object: nil)
         tableView.reloadData()
     }

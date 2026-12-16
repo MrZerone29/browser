@@ -15,6 +15,13 @@ extension that routes the whole device through DNS over HTTPS (Cloudflare
 - DNS proxy extension (`com.prisma.browser.dnsproxy`) with DoH upstreams,
   a reverse-lookup cache, and per-query stats.
 
+## Downloads
+
+Every push to `main` runs the **Build IPA** workflow, which builds the app and
+publishes the IPA on the [Releases](../../releases) page as `build-<run number>`.
+Set the signing secrets listed below if you want a signed IPA; otherwise the
+release contains an unsigned IPA that you re-sign before installing.
+
 ## Layout
 
 ```

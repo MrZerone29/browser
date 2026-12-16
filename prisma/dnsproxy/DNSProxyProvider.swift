@@ -1,36 +1,6 @@
 import Foundation
 import NetworkExtension
 
-/// Shared settings between the app and the DNS proxy extension.
-enum DNSProxySettings {
-    static let appGroup = "group.com.prisma.browser"
-    static let enabledKey = "dnsproxy.enabled"
-    static let serversKey = "dnsproxy.servers"
-    static let blockingKey = "dnsproxy.blocking"
-
-    /// Must match PRODUCT_BUNDLE_IDENTIFIER of the PrismaDNS extension target.
-    static let providerBundleIdentifier = "com.prisma.browser.dnsproxy"
-
-    static func defaults() -> UserDefaults {
-        UserDefaults(suiteName: appGroup) ?? .standard
-    }
-
-    static func save(_ config: AppConfig) {
-        let defaults = defaults()
-        defaults.set(config.dns.mode == .custom, forKey: enabledKey)
-        defaults.set(config.dns.activeServers, forKey: serversKey)
-        defaults.set(config.dns.isAdBlockingEnabled, forKey: blockingKey)
-    }
-
-    static func loadServers() -> [String] {
-        defaults().stringArray(forKey: serversKey) ?? []
-    }
-
-    static func loadBlocking() -> Bool {
-        defaults().object(forKey: blockingKey) as? Bool ?? true
-    }
-}
-
 /// NEDNSProxyProvider that answers DNS queries with our DoH resolver, so the
 /// whole device uses 1.1.1.1 (or the configured server) with ad blocking.
 final class DNSProxyProvider: NEDNSProxyProvider {
