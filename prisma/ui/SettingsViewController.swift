@@ -65,7 +65,7 @@ final class SettingsViewController: UITableViewController {
         case .dns: return config.dns.mode == .custom ? 4 : 2
         case .blocking: return 3
         case .search: return SearchEngine.all.count
-        case .performance: return 5
+        case .performance: return 3
         case .scripts: return scriptStore.scripts.count + 1
         case .privacy: return 4
         case .about: return 2
@@ -139,12 +139,6 @@ final class SettingsViewController: UITableViewController {
             } else if indexPath.row == 2 {
                 cell.textLabel?.text = "Desktop site by default"
                 cell.accessoryView = switchControl(isOn: config.desktopSiteByDefault, action: #selector(toggleDesktop))
-            } else if indexPath.row == 3 {
-                cell.textLabel?.text = "Toolbar at top"
-                cell.accessoryView = switchControl(isOn: config.toolbarAtTop, action: #selector(toggleToolbarPosition))
-            } else {
-                cell.textLabel?.text = "Hide toolbar while scrolling"
-                cell.accessoryView = switchControl(isOn: config.hideChromeWhileScrolling, action: #selector(toggleHideChrome))
             }
         case .scripts:
             if indexPath.row < scriptStore.scripts.count {
@@ -188,7 +182,6 @@ final class SettingsViewController: UITableViewController {
         case .performance:
             if indexPath.row == 0 { adjustCachedTabs() }
             if indexPath.row == 1 { adjustHistoryLimit() }
-            if indexPath.row == 3 { toggleToolbarPosition() }
         case .scripts:
             if indexPath.row >= scriptStore.scripts.count { addScript() }
         case .privacy:
@@ -229,16 +222,6 @@ final class SettingsViewController: UITableViewController {
 
     @objc private func toggleDesktop(_ sender: UISwitch) {
         config.desktopSiteByDefault = sender.isOn
-        save()
-    }
-
-    @objc private func toggleToolbarPosition() {
-        config.toolbarAtTop.toggle()
-        save()
-    }
-
-    @objc private func toggleHideChrome(_ sender: UISwitch) {
-        config.hideChromeWhileScrolling = sender.isOn
         save()
     }
 

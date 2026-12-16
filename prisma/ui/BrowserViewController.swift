@@ -23,12 +23,11 @@ final class BrowserViewController: UIViewController {
     private let newTabButton = UIButton(type: .system)
     private let homeButton = UIButton(type: .system)
     private let menuButton = UIButton(type: .system)
-    private let findBar = FindBarView(frame: .zero)
+    private let floatingButton = FloatingMenuButton()
     private var currentWebView: BrowserWebView?
     private let startPage = StartPageView(frame: .zero)
     private lazy var chrome = ChromeContainerView(addressBar: addressSlot, toolbar: buildToolbar())
     private let addressSlot = UIView()
-    private var lastScrollOffset: CGFloat = 0
     var settingsPresenter: SettingsPresenter?
 
     init(configStore: ConfigStoring, scriptStore: UserScriptStore, gmStore: GMValueStore) {
@@ -56,7 +55,12 @@ final class BrowserViewController: UIViewController {
         host.onOpenNewTab = { [weak self] url in self?.openNewTab(url: url) }
 
         BrowserEngine.shared.updateContentBlocker { _ in }
-        chrome.setToolbarAtTop(config.toolbarAtTop)
+        chrome.setToolbarAtTop(true)
+        floatingButton.onTap = { [weak self] in self?.showQuickMenu() }
+        floatingButton.onToggleChrome = { [weak self] in
+            self?.chrome.toggleChrome()
+            self?.updateFloatingButton()
+        }
         restoreOrCreateTabs()
         registerNotifications()
         installGestures()
@@ -92,11 +96,8 @@ final class BrowserViewController: UIViewController {
         }
         contentContainer.addSubview(startPage)
 
-        findBar.translatesAutoresizingMaskIntoConstraints = false
-        findBar.isHidden = true
-        findBar.onSearch = { [weak self] text, forward in self?.findInPage(text, forward: forward) }
-        findBar.onClose = { [weak self] in self?.findBar.hide() }
-        view.addSubview(findBar)
+        floatingButton.place(in: contentContainer, above: contentContainer.bottomAnchor)
+        floatingButton.update(chromeHidden: false)
 
         NSLayoutConstraint.activate([
             progressBar.topAnchor.constraint(equalTo: contentContainer.topAnchor),
@@ -106,10 +107,7 @@ final class BrowserViewController: UIViewController {
             startPage.topAnchor.constraint(equalTo: contentContainer.topAnchor),
             startPage.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
             startPage.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
-            startPage.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
-            findBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-            findBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
-            findBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6)
+            startPage.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor)
         ])
     }
 
@@ -236,7 +234,7 @@ final class BrowserViewController: UIViewController {
         BrowserEngine.shared.apply(config: config, matcher: BlocklistSource.matcher())
         BrowserEngine.shared.updateContentBlocker { _ in }
         tabManager.apply(config: config)
-        chrome.setToolbarAtTop(config.toolbarAtTop)
+        chrome.setToolbarAtTop(true)
         applyZoom()
     }
 
@@ -261,9 +259,7 @@ final class BrowserViewController: UIViewController {
             wk.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor)
         ])
         currentWebView = webView
-        wk.scrollView.delegate = self
         wk.pageZoom = CGFloat(config.pageZoom)
-        lastScrollOffset = wk.scrollView.contentOffset.y
         bindChromeUpdates(webView)
         updateStartPageVisibility()
         updateChrome()
@@ -291,7 +287,6 @@ final class BrowserViewController: UIViewController {
         startPage.isHidden = !showStart
         if showStart {
             currentWebView?.webView.isHidden = true
-            startPage.focus()
         } else {
             currentWebView?.webView.isHidden = false
         }
@@ -401,8 +396,6 @@ final class BrowserViewController: UIViewController {
         attach(host.activeWebView)
         if let url = url, let tab = tabManager.selectedTab {
             host.ensureWebView(for: tab).load(url)
-        } else {
-            startPage.focus()
         }
     }
 
@@ -414,21 +407,176 @@ final class BrowserViewController: UIViewController {
         attach(webView)
     }
 
-    // MARK: - Menu
+    // MARK: - Quick menu
 
-    @objc private func showMenu() {
-        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-        let desktop = config.desktopSiteByDefault
-        sheet.addAction(UIAlertAction(title: desktop ? "Request mobile site" : "Request desktop site",
-                                      style: .default) { [weak self] _ in self?.toggleDesktopSite() })
-        sheet.addAction(UIAlertAction(title: "Find in page", style: .default) { [weak self] _ in self?.showFind() })
-        sheet.addAction(UIAlertAction(title: "Settings", style: .default) { [weak self] _ in self?.showSettings() })
-        sheet.addAction(UIAlertAction(title: "Hide toolbar", style: .default) { [weak self] _ in
-            self?.chrome.setChromeHidden(true, animated: true)
-        })
+    private func updateFloatingButton() {
+        floatingButton.update(chromeHidden: chrome.isChromeHidden)
+    }
+
+    private func showQuickMenu() {
+        let sections: [[MenuEntry]] = [
+            [
+                MenuEntry(title: chrome.isChromeHidden ? "Show bars" : "Hide bars") { [weak self] in
+                    self?.chrome.toggleChrome()
+                    self?.updateFloatingButton()
+                },
+                MenuEntry(title: config.desktopSiteByDefault ? "Request mobile site" : "Request desktop site") { [weak self] in
+                    self?.toggleDesktopSite()
+                }
+            ],
+            [
+                MenuEntry(title: "Run saved JavaScript...", enabled: config.javaScriptEnabled) { [weak self] in
+                    self?.chooseSavedScript()
+                },
+                MenuEntry(title: "Run JavaScript...", enabled: config.javaScriptEnabled) { [weak self] in
+                    self?.promptJavaScript()
+                },
+                MenuEntry(title: "Web inspector",
+                          enabled: config.javaScriptEnabled && currentWebView?.webView.isInspectable == true) { [weak self] in
+                    self?.openWebInspector()
+                }
+            ],
+            [
+                MenuEntry(title: "DNS: \(dnsSummary)", checked: config.dns.mode == .custom) { [weak self] in
+                    self?.chooseDNS()
+                },
+                MenuEntry(title: "Block ads", checked: config.dns.blockAds) { [weak self] in
+                    self?.toggleBlocking(ads: true)
+                },
+                MenuEntry(title: "Block trackers", checked: config.dns.blockTrackers) { [weak self] in
+                    self?.toggleBlocking(ads: false)
+                }
+            ],
+            [
+                MenuEntry(title: "Zoom in") { [weak self] in self?.zoomIn() },
+                MenuEntry(title: "Zoom out") { [weak self] in self?.zoomOut() },
+                MenuEntry(title: "Search engine: \(config.searchEngine.name)") { [weak self] in
+                    self?.chooseSearchEngine()
+                },
+                MenuEntry(title: "Settings...") { [weak self] in self?.showSettings() }
+            ]
+        ]
+        let menu = QuickMenuViewController(sections: sections,
+                                           titles: ["Browser", "Tools", "Network", "View"])
+        menu.popoverPresentationController?.sourceView = floatingButton
+        menu.popoverPresentationController?.sourceRect = floatingButton.bounds
+        present(menu, animated: true)
+    }
+
+    private var dnsSummary: String {
+        config.dns.mode == .custom ? "custom" : "system"
+    }
+
+    private func chooseSavedScript() {
+        let scripts = scriptStore.scripts
+        guard !scripts.isEmpty else {
+            alert(title: "No saved scripts", message: "Add a userscript in Settings first.")
+            return
+        }
+        let sheet = UIAlertController(title: "Run saved JavaScript", message: nil, preferredStyle: .actionSheet)
+        for script in scripts {
+            sheet.addAction(UIAlertAction(title: script.name, style: .default) { [weak self] _ in
+                self?.runJavaScript(script.source)
+            })
+        }
         sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-        sheet.popoverPresentationController?.sourceView = menuButton
+        sheet.popoverPresentationController?.sourceView = floatingButton
         present(sheet, animated: true)
+    }
+
+    private func promptJavaScript() {
+        let alert = UIAlertController(title: "Run JavaScript", message: nil, preferredStyle: .alert)
+        alert.addTextField { field in
+            field.autocapitalizationType = .none
+            field.autocorrectionType = .no
+            field.placeholder = "document.title"
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Run", style: .default) { [weak self, weak alert] _ in
+            self?.runJavaScript(alert?.textFields?.first?.text ?? "")
+        })
+        present(alert, animated: true)
+    }
+
+    private func runJavaScript(_ source: String) {
+        let code = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !code.isEmpty, let webView = currentWebView?.webView else { return }
+        webView.evaluateJavaScript(code) { [weak self] result, error in
+            if let error = error {
+                self?.alert(title: "JavaScript error", message: error.localizedDescription)
+            } else if let result = result, !(result is NSNull) {
+                self?.alert(title: "Result", message: String(describing: result))
+            }
+        }
+    }
+
+    private func openWebInspector() {
+        guard let webView = currentWebView?.webView, webView.isInspectable else {
+            alert(title: "Web inspector", message: "Connect the device to a Mac and open Safari > Develop to inspect this page.")
+            return
+        }
+        // Inspectable pages show up in Safari's Develop menu; there is no
+        // in-app inspector to open, so point the user at the right place.
+        alert(title: "Web inspector", message: "Attach the device to a Mac and pick this page under Safari > Develop.")
+    }
+
+    private func chooseDNS() {
+        let sheet = UIAlertController(title: "DNS", message: nil, preferredStyle: .actionSheet)
+        let options: [(String, DNSConfig.Mode, String)] = [
+            ("System default", .automatic, ""),
+            ("Cloudflare 1.1.1.1", .custom, DNSConfig.cloudflare),
+            ("Google 8.8.8.8", .custom, DNSConfig.google),
+            ("Quad9 9.9.9.9", .custom, DNSConfig.quad9),
+            ("AdGuard", .custom, DNSConfig.adGuard)
+        ]
+        for (title, mode, server) in options {
+            sheet.addAction(UIAlertAction(title: title, style: .default) { [weak self] _ in
+                guard let self = self else { return }
+                self.config.dns.mode = mode
+                if mode == .custom { self.config.dns.primaryServer = server }
+                self.saveNetworkSettings()
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.sourceView = floatingButton
+        present(sheet, animated: true)
+    }
+
+    private func toggleBlocking(ads: Bool) {
+        if ads {
+            config.dns.blockAds.toggle()
+        } else {
+            config.dns.blockTrackers.toggle()
+        }
+        saveNetworkSettings()
+    }
+
+    private func saveNetworkSettings() {
+        configStore.save(config)
+        BrowserEngine.shared.apply(config: config, matcher: BlocklistSource.matcher())
+        BrowserEngine.shared.updateContentBlocker { _ in }
+        host.reloadConfig()
+        NotificationCenter.default.post(name: .prismaSettingsChanged, object: nil)
+    }
+
+    private func chooseSearchEngine() {
+        let sheet = UIAlertController(title: "Search engine", message: nil, preferredStyle: .actionSheet)
+        for engine in SearchEngine.all {
+            sheet.addAction(UIAlertAction(title: engine.name, style: .default) { [weak self] _ in
+                guard let self = self else { return }
+                self.config.searchEngineName = engine.name
+                self.configStore.save(self.config)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.sourceView = floatingButton
+        present(sheet, animated: true)
+    }
+
+    private func alert(title: String, message: String?) {
+        let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "OK", style: .default))
+        present(alert, animated: true)
     }
 
     @objc private func toggleDesktopSite() {
@@ -465,30 +613,6 @@ final class BrowserViewController: UIViewController {
         }
     }
 
-    // MARK: - Find in page
-
-    @objc private func showFind() {
-        findBar.show(on: view, top: chrome.addressBar.topAnchor)
-        findBar.update(found: nil)
-    }
-
-    private func findInPage(_ text: String, forward: Bool) {
-        guard let webView = currentWebView?.webView else { return }
-        guard !text.isEmpty else {
-            findBar.update(found: nil)
-            return
-        }
-        // window.find avoids the Swift WebKit overlay (libswiftWebKit), which
-        // is not present in the simulator runtime.
-        let quoted = (try? JSONSerialization.data(withJSONObject: [text]))
-            .flatMap { String(data: $0, encoding: .utf8) }
-            .map { String($0.dropFirst().dropLast()) } ?? "\"\""
-        let script = "window.find(\(quoted), false, \(forward ? "false" : "true"), true, false, false, false)"
-        webView.evaluateJavaScript(script) { [weak self] result, _ in
-            DispatchQueue.main.async { self?.findBar.update(found: (result as? Bool) ?? false) }
-        }
-    }
-
     // MARK: - Gestures and chrome visibility
 
     private func installGestures() {
@@ -508,19 +632,6 @@ final class BrowserViewController: UIViewController {
         if gesture.state == .ended { goForward() }
     }
 
-    /// Scrolling up hides the chrome, a downward drag brings it back.
-    private func trackScroll(_ scrollView: UIScrollView) {
-        let offset = scrollView.contentOffset.y
-        let delta = offset - lastScrollOffset
-        lastScrollOffset = offset
-        guard config.hideChromeWhileScrolling else { return }
-        if delta > 8 {
-            chrome.setChromeHidden(true, animated: true)
-        } else if delta < -8 {
-            chrome.setChromeHidden(false, animated: true)
-        }
-    }
-
     @objc private func keyboardWillChange(_ note: Notification) {
         guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         let overlap = max(0, view.bounds.maxY - view.convert(frame, from: nil).minY)
@@ -529,12 +640,6 @@ final class BrowserViewController: UIViewController {
 
     @objc private func keyboardWillHide(_ note: Notification) {
         additionalSafeAreaInsets.bottom = 0
-    }
-}
-
-extension BrowserViewController: UIScrollViewDelegate {
-    func scrollViewDidScroll(_ scrollView: UIScrollView) {
-        trackScroll(scrollView)
     }
 }
 

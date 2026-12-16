@@ -85,13 +85,11 @@ final class AppConfigTests: XCTestCase {
         let store = UserDefaultsConfigStore(defaults: defaults)
         var config = store.load()
         config.pageZoom = 1.75
-        config.toolbarAtTop = true
-        config.hideChromeWhileScrolling = false
+        config.desktopSiteByDefault = true
         store.save(config)
         let reloaded = UserDefaultsConfigStore(defaults: defaults).load()
         XCTAssertEqual(reloaded.pageZoom, 1.75)
-        XCTAssertTrue(reloaded.toolbarAtTop)
-        XCTAssertFalse(reloaded.hideChromeWhileScrolling)
+        XCTAssertTrue(reloaded.desktopSiteByDefault)
     }
 
     func testSearchEngineLookup() {

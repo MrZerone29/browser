@@ -133,6 +133,7 @@ public class WKWebView: UIView {
                                    completionHandler: ((Result<Any, Error>) -> Void)? = nil) {}
     public func setMagnification(_ magnification: CGFloat, centeredAt center: CGPoint) {}
     public var isFindInteractionEnabled = false
+    public var isInspectable = false
     public var pageZoom: CGFloat = 1
 }
 public extension WKWebView {

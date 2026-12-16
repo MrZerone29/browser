@@ -81,9 +81,6 @@ struct AppConfig: Equatable, Codable {
     var homePage: String = "about:home"
     /// Extra zoom on top of the user's pinch gestures, as a multiplier.
     var pageZoom: Double = 1.0
-    var toolbarAtTop: Bool = false
-    /// Chrome slides away while scrolling and returns on a downward swipe.
-    var hideChromeWhileScrolling: Bool = true
 
     var searchEngine: SearchEngine { SearchEngine.named(searchEngineName) }
 

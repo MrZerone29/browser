@@ -72,6 +72,8 @@ open class UIViewController: UIResponder {
     public var navigationController: UINavigationController?
     public var presentedViewController: UIViewController?
     public var modalPresentationStyle: UIModalPresentationStyle = .automatic
+    public var preferredContentSize = CGSize()
+    public var popoverPresentationController: UIPopoverPresentationController?
     public var additionalSafeAreaInsets = UIEdgeInsets()
     public var safeAreaInsets: UIEdgeInsets { UIEdgeInsets() }
     public var isModalInPresentation = false
@@ -423,7 +425,6 @@ public class UIProgressView: UIView {
     public func setProgress(_ progress: Float, animated: Bool) {}
 }
 public class UIActivityViewController: UIViewController {
-    public var popoverPresentationController: UIPopoverPresentationController?
     public init(activityItems: [Any], applicationActivities: [Any]?) { super.init() }
     public required init?(coder: NSCoder) { fatalError() }
 }
@@ -438,7 +439,6 @@ public final class UIAlertController: UIViewController {
     public var actions: [UIAlertAction] = []
     public var textFields: [UITextField]?
     public var message: String?
-    public var popoverPresentationController: UIPopoverPresentationController?
     public init(title: String?, message: String?, preferredStyle: Style) {
         self.preferredStyle = preferredStyle
         super.init()
@@ -454,7 +454,7 @@ public final class UIAlertAction: NSObject {
 }
 public enum UITableViewCellAccessoryType { case none, disclosureIndicator, detailDisclosureButton, checkmark, detailButton }
 public enum UITableViewCellStyle { case `default`, subtitle, value1, value2 }
-public enum UITableViewCellSelectionStyle { case none, blue, gray }
+public enum UITableViewCellSelectionStyle { case none, blue, gray, `default` }
 public enum UITableViewRowAnimation { case fade, right, left, top, bottom, none, automatic }
 public class UITableViewCell: UIView {
     public enum EditingStyle { case none, delete, insert }
@@ -617,6 +617,8 @@ public struct CGRect {
     public var maxY: CGFloat { origin.y + size.height }
     public var minX: CGFloat { origin.x }
     public var maxX: CGFloat { origin.x + size.width }
+    public var midX: CGFloat { origin.x + size.width / 2 }
+    public var midY: CGFloat { origin.y + size.height / 2 }
     public var width: CGFloat { size.width }
     public var height: CGFloat { size.height }
     public var isEmpty: Bool { size.width <= 0 || size.height <= 0 }
@@ -654,6 +656,10 @@ public final class UIPanGestureRecognizer: UIGestureRecognizer {
     public func translation(in view: UIView?) -> CGPoint { CGPoint() }
     public func velocity(in view: UIView?) -> CGPoint { CGPoint() }
     public func setTranslation(_ translation: CGPoint, in view: UIView?) {}
+}
+public final class UILongPressGestureRecognizer: UIGestureRecognizer {
+    public convenience init(target: Any?, action: Selector?) { self.init() }
+    public var minimumPressDuration: TimeInterval = 0.5
 }
 public final class UIPinchGestureRecognizer: UIGestureRecognizer {
     public convenience init(target: Any?, action: Selector?) { self.init() }
