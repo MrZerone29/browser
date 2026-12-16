@@ -50,7 +50,7 @@ open class NEDNSProxyManager: NSObject {
     public var localizedDescription: String?
     public var providerProtocol: NEDNSProxyProviderProtocol?
     public class func shared() -> NEDNSProxyManager? { NEDNSProxyManager() }
-    public class func loadFromPreferences(completionHandler: @escaping (Error?) -> Void) { completionHandler(nil) }
+    public func loadFromPreferences(completionHandler: @escaping (Error?) -> Void) { completionHandler(nil) }
     public func saveToPreferences(completionHandler: ((Error?) -> Void)? = nil) { completionHandler?(nil) }
     public func removeFromPreferences(completionHandler: ((Error?) -> Void)? = nil) { completionHandler?(nil) }
 }
