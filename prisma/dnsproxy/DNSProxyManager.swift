@@ -28,10 +28,7 @@ final class DNSProxyManager {
     var onChange: ((State) -> Void)?
 
     func load() {
-        guard let manager = NEDNSProxyManager.shared() else {
-            update(.error("DNS proxy unavailable"))
-            return
-        }
+        let manager = NEDNSProxyManager.shared()
         manager.loadFromPreferences { [weak self] error in
             guard let self = self else { return }
             if let error = error {
@@ -44,11 +41,7 @@ final class DNSProxyManager {
     }
 
     func setEnabled(_ enabled: Bool, completion: ((State) -> Void)? = nil) {
-        guard let manager = NEDNSProxyManager.shared() else {
-            update(.error("DNS proxy unavailable"))
-            completion?(state)
-            return
-        }
+        let manager = NEDNSProxyManager.shared()
         manager.loadFromPreferences { [weak self] error in
             guard let self = self else { return }
             guard error == nil else {
