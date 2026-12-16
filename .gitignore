@@ -1,0 +1,9 @@
+.build-linux/
+.build/
+DerivedData/
+*.xcarchive
+*.ipa
+ExportOptions.plist
+xcuserdata/
+*.xcuserstate
+.DS_Store

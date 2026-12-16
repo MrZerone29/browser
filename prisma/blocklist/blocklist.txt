@@ -1,0 +1,5 @@
+# Starter blocklist (adblock / hosts syntax). Merged with the built-in list.
+# Replace or extend with any public list, e.g. Peter Lowe's or AdAway.
+0.0.0.0 ads.example-tracker.com
+||banner.adserver.example^
+tracker.example.net

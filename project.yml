@@ -1,0 +1,95 @@
+# XcodeGen spec. Regenerate with: xcodegen generate
+name: Prisma
+options:
+  bundleIdPrefix: com.prisma
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    CLANG_ENABLE_MODULES: YES
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+
+targets:
+  Prisma:
+    type: application
+    platform: iOS
+    sources:
+      - path: prisma
+        excludes:
+          - "**/*.md"
+          - "blocklist/blocklist.txt"
+          - "userscripts/*.user.js"
+          - "dnsproxy/Extension/**"
+          - "Prisma.entitlements"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.prisma.browser
+        PRODUCT_NAME: Prisma
+        INFOPLIST_FILE: prisma/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: prisma/Prisma.entitlements
+    dependencies:
+      - target: PrismaDNS
+        embed: true
+        codeSign: true
+    postCompileScripts:
+      - name: Copy bundled lists and userscripts
+        script: |
+          cp "$SRCROOT/prisma/blocklist/blocklist.txt" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/" 2>/dev/null || true
+          mkdir -p "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/userscripts"
+          cp "$SRCROOT"/prisma/userscripts/*.user.js "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/userscripts/" 2>/dev/null || true
+
+  PrismaDNS:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: prisma/dnsproxy
+        excludes:
+          - "Extension/Info.plist"
+          - "Extension/DNSProxy.entitlements"
+      - path: prisma/dns
+      - path: prisma/browser/Blocklist.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.prisma.browser.dnsproxy
+        PRODUCT_NAME: PrismaDNS
+        INFOPLIST_FILE: prisma/dnsproxy/Extension/Info.plist
+        CODE_SIGN_ENTITLEMENTS: prisma/dnsproxy/Extension/DNSProxy.entitlements
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+
+  PrismaTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: tests
+    dependencies:
+      - target: Prisma
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.prisma.browser.tests
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  Prisma:
+    build:
+      targets:
+        Prisma: all
+        PrismaTests: [test]
+    test:
+      targets:
+        - PrismaTests
+    run:
+      config: Debug
