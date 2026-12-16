@@ -54,7 +54,6 @@ final class BrowserViewController: UIViewController {
         host.onOpenNewTab = { [weak self] url in self?.openNewTab(url: url) }
 
         BrowserEngine.shared.updateContentBlocker { _ in }
-        chrome.setToolbarAtTop(true)
         floatingButton.onTap = { [weak self] in self?.showQuickMenu() }
         floatingButton.onToggleChrome = { [weak self] in
             self?.chrome.toggleChrome()
@@ -223,7 +222,6 @@ final class BrowserViewController: UIViewController {
         BrowserEngine.shared.apply(config: config, matcher: BlocklistSource.matcher())
         BrowserEngine.shared.updateContentBlocker { _ in }
         tabManager.apply(config: config)
-        chrome.setToolbarAtTop(true)
         applyZoom()
     }
 

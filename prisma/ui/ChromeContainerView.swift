@@ -1,7 +1,8 @@
 import UIKit
 
 /// Chrome layout that keeps the web content as large as possible:
-/// - the address bar and toolbar can sit at the top or the bottom,
+/// - the address bar sits on top, the toolbar at the bottom, so the page
+///   itself fills the middle,
 /// - both can slide away and come back on a downward swipe,
 /// - a thin grab handle stays visible so hidden chrome can always be restored.
 final class ChromeContainerView: UIView {
@@ -13,7 +14,6 @@ final class ChromeContainerView: UIView {
     private let toolbarSlot = UIView()
     private let homeSlot = UIView()
     private let revealHandle = UIView()
-    private(set) var toolbarAtTop = false
     private(set) var isChromeHidden = false
 
     private var layoutConstraints: [NSLayoutConstraint] = []
@@ -61,19 +61,12 @@ final class ChromeContainerView: UIView {
             contentContainer.leadingAnchor.constraint(equalTo: leadingAnchor),
             contentContainer.trailingAnchor.constraint(equalTo: trailingAnchor)
         ])
-        applyLayout(toolbarAtTop: false)
+        applyLayout()
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    /// Switches between the classic bottom toolbar and a top-heavy layout.
-    func setToolbarAtTop(_ top: Bool) {
-        guard top != toolbarAtTop else { return }
-        applyLayout(toolbarAtTop: top)
-    }
-
-    private func applyLayout(toolbarAtTop top: Bool) {
-        toolbarAtTop = top
+    private func applyLayout() {
         isChromeHidden = false
         NSLayoutConstraint.deactivate(layoutConstraints + shownContentConstraints + hiddenContentConstraints)
         handleConstraint?.isActive = false
@@ -90,17 +83,16 @@ final class ChromeContainerView: UIView {
             homeSlot.trailingAnchor.constraint(equalTo: trailingAnchor)
         ]
 
-        // Address bar on top, then the toolbar and the home page, so a new tab
-        // starts with its search field right under the URL, and the web
-        // content fills everything below.
-        layoutConstraints.append(toolbarSlot.topAnchor.constraint(equalTo: addressSlot.bottomAnchor))
-        layoutConstraints.append(homeSlot.topAnchor.constraint(equalTo: toolbarSlot.bottomAnchor))
+        // URL on top, web content in the middle, toolbar at the bottom; the
+        // start page sits under the URL bar, at the top of the content area.
+        layoutConstraints.append(toolbarSlot.bottomAnchor.constraint(equalTo: bottomAnchor))
+        layoutConstraints.append(homeSlot.topAnchor.constraint(equalTo: addressSlot.bottomAnchor))
         layoutConstraints.append(homeSlot.bottomAnchor.constraint(equalTo: bottomAnchor))
         shownContentConstraints = [
-            contentContainer.topAnchor.constraint(equalTo: toolbarSlot.bottomAnchor),
-            contentContainer.bottomAnchor.constraint(equalTo: bottomAnchor)
+            contentContainer.topAnchor.constraint(equalTo: addressSlot.bottomAnchor),
+            contentContainer.bottomAnchor.constraint(equalTo: toolbarSlot.topAnchor)
         ]
-        handleConstraint = revealHandle.topAnchor.constraint(equalTo: topAnchor)
+        handleConstraint = revealHandle.bottomAnchor.constraint(equalTo: bottomAnchor)
         hiddenContentConstraints = [
             contentContainer.topAnchor.constraint(equalTo: topAnchor),
             contentContainer.bottomAnchor.constraint(equalTo: bottomAnchor)
