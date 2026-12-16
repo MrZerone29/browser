@@ -22,7 +22,6 @@ final class BrowserViewController: UIViewController {
     private let tabsButton = UIButton(type: .system)
     private let newTabButton = UIButton(type: .system)
     private let homeButton = UIButton(type: .system)
-    private let menuButton = UIButton(type: .system)
     private let floatingButton = FloatingMenuButton()
     private var currentWebView: BrowserWebView?
     private let startPage = StartPageView(frame: .zero)
@@ -134,12 +133,7 @@ final class BrowserViewController: UIViewController {
         reloadButton.translatesAutoresizingMaskIntoConstraints = false
         reloadButton.addTarget(self, action: #selector(reloadOrStop), for: .touchUpInside)
 
-        menuButton.translatesAutoresizingMaskIntoConstraints = false
-        menuButton.setImage(UIImage(systemName: "ellipsis"), for: .normal)
-        menuButton.tintColor = Theme.text
-        menuButton.addTarget(self, action: #selector(showMenu), for: .touchUpInside)
-
-        [lockIcon, addressField, reloadButton, menuButton].forEach(addressBar.addSubview)
+        [lockIcon, addressField, reloadButton].forEach(addressBar.addSubview)
         addressSlot.addSubview(addressBar)
         addressBar.translatesAutoresizingMaskIntoConstraints = false
 
@@ -154,12 +148,9 @@ final class BrowserViewController: UIViewController {
             addressField.leadingAnchor.constraint(equalTo: lockIcon.trailingAnchor, constant: 8),
             addressField.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
             reloadButton.leadingAnchor.constraint(equalTo: addressField.trailingAnchor, constant: 6),
+            reloadButton.trailingAnchor.constraint(equalTo: addressBar.trailingAnchor, constant: -8),
             reloadButton.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
-            reloadButton.widthAnchor.constraint(equalToConstant: 28),
-            menuButton.leadingAnchor.constraint(equalTo: reloadButton.trailingAnchor, constant: 4),
-            menuButton.trailingAnchor.constraint(equalTo: addressBar.trailingAnchor, constant: -8),
-            menuButton.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
-            menuButton.widthAnchor.constraint(equalToConstant: 28)
+            reloadButton.widthAnchor.constraint(equalToConstant: 28)
         ])
     }
 
@@ -431,8 +422,8 @@ final class BrowserViewController: UIViewController {
                 MenuEntry(title: "Run JavaScript...", enabled: config.javaScriptEnabled) { [weak self] in
                     self?.promptJavaScript()
                 },
-                MenuEntry(title: "Web inspector",
-                          enabled: config.javaScriptEnabled && currentWebView?.webView.isInspectable == true) { [weak self] in
+                MenuEntry(title: "Web inspector...",
+                          enabled: config.javaScriptEnabled) { [weak self] in
                     self?.openWebInspector()
                 }
             ],
@@ -510,14 +501,14 @@ final class BrowserViewController: UIViewController {
         }
     }
 
+    /// There is no in-app inspector: an inspectable page simply appears in
+    /// Safari's Develop menu on a connected Mac.
     private func openWebInspector() {
-        guard let webView = currentWebView?.webView, webView.isInspectable else {
-            alert(title: "Web inspector", message: "Connect the device to a Mac and open Safari > Develop to inspect this page.")
-            return
+        if #available(iOS 16.4, *) {
+            currentWebView?.webView.isInspectable = true
         }
-        // Inspectable pages show up in Safari's Develop menu; there is no
-        // in-app inspector to open, so point the user at the right place.
-        alert(title: "Web inspector", message: "Attach the device to a Mac and pick this page under Safari > Develop.")
+        alert(title: "Web inspector",
+              message: "Attach this device to a Mac and pick this page under Safari > Develop (iOS 16.4+).")
     }
 
     private func chooseDNS() {
