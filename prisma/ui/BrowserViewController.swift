@@ -67,6 +67,9 @@ final class BrowserViewController: UIViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // No nav bar: the address bar on top already shows the URL, so the
+        // page area stays as tall as possible.
+        navigationController?.setNavigationBarHidden(true, animated: false)
         reloadSettingsIfNeeded()
     }
 
@@ -88,12 +91,11 @@ final class BrowserViewController: UIViewController {
         progressBar.trackTintColor = .clear
         contentContainer.addSubview(progressBar)
 
-        startPage.translatesAutoresizingMaskIntoConstraints = false
         startPage.onSubmit = { [weak self] text in
             self?.hideStartPage()
             self?.load(address: text)
         }
-        contentContainer.addSubview(startPage)
+        chrome.addHomeView(startPage)
 
         floatingButton.place(in: contentContainer, above: contentContainer.bottomAnchor)
         floatingButton.update(chromeHidden: false)
@@ -102,11 +104,7 @@ final class BrowserViewController: UIViewController {
             progressBar.topAnchor.constraint(equalTo: contentContainer.topAnchor),
             progressBar.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
             progressBar.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
-            progressBar.heightAnchor.constraint(equalToConstant: 2),
-            startPage.topAnchor.constraint(equalTo: contentContainer.topAnchor),
-            startPage.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
-            startPage.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
-            startPage.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor)
+            progressBar.heightAnchor.constraint(equalToConstant: 2)
         ])
     }
 
@@ -242,7 +240,7 @@ final class BrowserViewController: UIViewController {
         let wk = webView.webView
         wk.translatesAutoresizingMaskIntoConstraints = false
         let contentContainer = chrome.contentContainer
-        contentContainer.insertSubview(wk, belowSubview: startPage)
+        contentContainer.addSubview(wk)
         NSLayoutConstraint.activate([
             wk.topAnchor.constraint(equalTo: contentContainer.topAnchor),
             wk.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
@@ -295,9 +293,6 @@ final class BrowserViewController: UIViewController {
         reloadButton.setImage(UIImage(systemName: wk?.isLoading == true ? "xmark" : "arrow.clockwise"), for: .normal)
         if !addressField.isFirstResponder {
             addressField.text = AddressBar.displayText(for: wk?.url)
-        }
-        if let title = wk?.title, !title.isEmpty {
-            navigationItem.title = title
         }
         progressBar.progress = Float(wk?.estimatedProgress ?? 0)
         progressBar.isHidden = !(wk?.isLoading ?? false)

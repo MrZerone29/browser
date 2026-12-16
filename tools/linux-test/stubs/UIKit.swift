@@ -108,6 +108,8 @@ public class UINavigationController: UIViewController {
         self.viewControllers = [rootViewController]
     }
     public required init?(coder: NSCoder) { fatalError() }
+    public func setNavigationBarHidden(_ hidden: Bool, animated: Bool) {}
+    public var isNavigationBarHidden: Bool { false }
 }
 public class UINavigationItem {
     public var title: String?

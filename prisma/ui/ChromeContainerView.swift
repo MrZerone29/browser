@@ -11,6 +11,7 @@ final class ChromeContainerView: UIView {
 
     private let addressSlot = UIView()
     private let toolbarSlot = UIView()
+    private let homeSlot = UIView()
     private let revealHandle = UIView()
     private(set) var toolbarAtTop = false
     private(set) var isChromeHidden = false
@@ -25,12 +26,13 @@ final class ChromeContainerView: UIView {
         self.toolbar = toolbar
         super.init(frame: .zero)
 
-        for view in [addressSlot, toolbarSlot, contentContainer, revealHandle] {
+        for view in [addressSlot, toolbarSlot, homeSlot, contentContainer, revealHandle] {
             addSubview(view)
             view.translatesAutoresizingMaskIntoConstraints = false
         }
         addressSlot.clipsToBounds = true
         toolbarSlot.clipsToBounds = true
+        homeSlot.clipsToBounds = true
         addressBar.translatesAutoresizingMaskIntoConstraints = false
         toolbar.translatesAutoresizingMaskIntoConstraints = false
         addressSlot.addSubview(addressBar)
@@ -83,24 +85,22 @@ final class ChromeContainerView: UIView {
             addressSlot.heightAnchor.constraint(equalToConstant: 56),
             toolbarSlot.leadingAnchor.constraint(equalTo: leadingAnchor),
             toolbarSlot.trailingAnchor.constraint(equalTo: trailingAnchor),
-            toolbarSlot.heightAnchor.constraint(equalToConstant: 50)
+            toolbarSlot.heightAnchor.constraint(equalToConstant: 50),
+            homeSlot.leadingAnchor.constraint(equalTo: leadingAnchor),
+            homeSlot.trailingAnchor.constraint(equalTo: trailingAnchor)
         ]
 
-        if top {
-            layoutConstraints.append(toolbarSlot.topAnchor.constraint(equalTo: addressSlot.bottomAnchor))
-            shownContentConstraints = [
-                contentContainer.topAnchor.constraint(equalTo: toolbarSlot.bottomAnchor),
-                contentContainer.bottomAnchor.constraint(equalTo: bottomAnchor)
-            ]
-            handleConstraint = revealHandle.topAnchor.constraint(equalTo: topAnchor)
-        } else {
-            layoutConstraints.append(toolbarSlot.bottomAnchor.constraint(equalTo: bottomAnchor))
-            shownContentConstraints = [
-                contentContainer.topAnchor.constraint(equalTo: addressSlot.bottomAnchor),
-                contentContainer.bottomAnchor.constraint(equalTo: toolbarSlot.topAnchor)
-            ]
-            handleConstraint = revealHandle.bottomAnchor.constraint(equalTo: bottomAnchor)
-        }
+        // Address bar on top, then the toolbar and the home page, so a new tab
+        // starts with its search field right under the URL, and the web
+        // content fills everything below.
+        layoutConstraints.append(toolbarSlot.topAnchor.constraint(equalTo: addressSlot.bottomAnchor))
+        layoutConstraints.append(homeSlot.topAnchor.constraint(equalTo: toolbarSlot.bottomAnchor))
+        layoutConstraints.append(homeSlot.bottomAnchor.constraint(equalTo: bottomAnchor))
+        shownContentConstraints = [
+            contentContainer.topAnchor.constraint(equalTo: toolbarSlot.bottomAnchor),
+            contentContainer.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ]
+        handleConstraint = revealHandle.topAnchor.constraint(equalTo: topAnchor)
         hiddenContentConstraints = [
             contentContainer.topAnchor.constraint(equalTo: topAnchor),
             contentContainer.bottomAnchor.constraint(equalTo: bottomAnchor)
@@ -108,6 +108,18 @@ final class ChromeContainerView: UIView {
         NSLayoutConstraint.activate(layoutConstraints + shownContentConstraints)
         handleConstraint?.isActive = true
         layoutIfNeeded()
+    }
+
+    /// Hosts the start page under the bars so it never covers them.
+    func addHomeView(_ view: UIView) {
+        homeSlot.addSubview(view)
+        view.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            view.topAnchor.constraint(equalTo: homeSlot.topAnchor),
+            view.bottomAnchor.constraint(equalTo: homeSlot.bottomAnchor),
+            view.leadingAnchor.constraint(equalTo: homeSlot.leadingAnchor),
+            view.trailingAnchor.constraint(equalTo: homeSlot.trailingAnchor)
+        ])
     }
 
     func setChromeHidden(_ hidden: Bool, animated: Bool) {
@@ -118,6 +130,7 @@ final class ChromeContainerView: UIView {
             NSLayoutConstraint.activate(hidden ? self.hiddenContentConstraints : self.shownContentConstraints)
             self.addressSlot.alpha = hidden ? 0 : 1
             self.toolbarSlot.alpha = hidden ? 0 : 1
+            self.homeSlot.alpha = hidden ? 0 : 1
             self.revealHandle.alpha = hidden ? 1 : 0
             self.layoutIfNeeded()
         }
