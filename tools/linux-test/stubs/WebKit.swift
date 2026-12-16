@@ -134,20 +134,6 @@ public class WKWebView: UIView {
     public func setMagnification(_ magnification: CGFloat, centeredAt center: CGPoint) {}
     public var isFindInteractionEnabled = false
     public var pageZoom: CGFloat = 1
-    public func find(_ string: String, configuration: WKFindConfiguration,
-                     completionHandler: @escaping (WKFindResult) -> Void) {
-        completionHandler(WKFindResult())
-    }
-}
-public class WKFindConfiguration: NSObject {
-    public var backwards = false
-    public var caseSensitive = false
-    public var wraps = true
-    public override init() { super.init() }
-}
-public class WKFindResult: NSObject {
-    public var matchFound = false
-    public override init() { super.init() }
 }
 public extension WKWebView {
     var findInteraction: AnyObject? { nil }

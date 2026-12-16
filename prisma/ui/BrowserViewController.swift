@@ -478,11 +478,14 @@ final class BrowserViewController: UIViewController {
             findBar.update(found: nil)
             return
         }
-        let query = WKFindConfiguration()
-        query.backwards = !forward
-        query.wraps = true
-        webView.find(text, configuration: query) { [weak self] result in
-            DispatchQueue.main.async { self?.findBar.update(found: result.matchFound) }
+        // window.find avoids the Swift WebKit overlay (libswiftWebKit), which
+        // is not present in the simulator runtime.
+        let quoted = (try? JSONSerialization.data(withJSONObject: [text]))
+            .flatMap { String(data: $0, encoding: .utf8) }
+            .map { String($0.dropFirst().dropLast()) } ?? "\"\""
+        let script = "window.find(\(quoted), false, \(forward ? "false" : "true"), true, false, false, false)"
+        webView.evaluateJavaScript(script) { [weak self] result, _ in
+            DispatchQueue.main.async { self?.findBar.update(found: (result as? Bool) ?? false) }
         }
     }
 
