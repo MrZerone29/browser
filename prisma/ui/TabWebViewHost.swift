@@ -53,6 +53,10 @@ final class TabWebViewHost: NSObject, WKUIDelegate, WKNavigationDelegate, WKScri
         wk.uiDelegate = self
         wk.customUserAgent = customUserAgent()
 
+        let refresh = UIRefreshControl()
+        refresh.addTarget(self, action: #selector(reloadFromPull(_:)), for: .valueChanged)
+        wk.scrollView.refreshControl = refresh
+
         let browser = BrowserWebView(webView: wk, tabID: tab.id)
         bind(browser, to: tab)
         browser.startObserving()
@@ -82,6 +86,15 @@ final class TabWebViewHost: NSObject, WKUIDelegate, WKNavigationDelegate, WKScri
             ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
             : "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
         return base + " Prisma/1.0"
+    }
+
+    @objc private func reloadFromPull(_ sender: UIRefreshControl) {
+        guard let id = tabManager.selectedID, let browser = webViews[id] else {
+            sender.endRefreshing()
+            return
+        }
+        _ = browser.webView.reload()
+        sender.endRefreshing()
     }
 
     func destroyWebView(for id: UUID) {

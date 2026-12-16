@@ -11,6 +11,8 @@ final class BrowserViewController: UIViewController {
     private var config: AppConfig
 
     private let progressBar = UIProgressView(progressViewStyle: .bar)
+    private let addressBar = UIView()
+    private let addressFieldContainer = UIView()
     private let addressField = UITextField()
     private let lockIcon = UIImageView()
     private let reloadButton = UIButton(type: .system)
@@ -21,9 +23,14 @@ final class BrowserViewController: UIViewController {
     private let tabsButton = UIButton(type: .system)
     private let newTabButton = UIButton(type: .system)
     private let homeButton = UIButton(type: .system)
-    private let settingsButton = UIButton(type: .system)
+    private let menuButton = UIButton(type: .system)
+    private let findBar = FindBarView(frame: .zero)
     private var currentWebView: BrowserWebView?
     private let startPage = StartPageView(frame: .zero)
+    private lazy var chrome = ChromeContainerView(addressBar: addressSlot, toolbar: buildToolbar())
+    private let addressSlot = UIView()
+    private var lastScrollOffset: CGFloat = 0
+    private var didRevealChromeOnDrag = false
     var settingsPresenter: SettingsPresenter?
 
     init(configStore: ConfigStoring, scriptStore: UserScriptStore, gmStore: GMValueStore) {
@@ -51,8 +58,10 @@ final class BrowserViewController: UIViewController {
         host.onOpenNewTab = { [weak self] url in self?.openNewTab(url: url) }
 
         BrowserEngine.shared.updateContentBlocker { _ in }
+        chrome.setToolbarAtTop(config.toolbarAtTop)
         restoreOrCreateTabs()
         registerNotifications()
+        installGestures()
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -61,10 +70,52 @@ final class BrowserViewController: UIViewController {
     }
 
     private func buildLayout() {
-        let safe = view.safeAreaLayoutGuide
+        view.addSubview(chrome)
+        chrome.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            chrome.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            chrome.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            chrome.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            chrome.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
+        ])
 
-        let addressBar = UIView()
-        addressBar.translatesAutoresizingMaskIntoConstraints = false
+        buildAddressBar()
+        let contentContainer = chrome.contentContainer
+
+        progressBar.translatesAutoresizingMaskIntoConstraints = false
+        progressBar.progressTintColor = Theme.accent
+        progressBar.trackTintColor = .clear
+        contentContainer.addSubview(progressBar)
+
+        startPage.translatesAutoresizingMaskIntoConstraints = false
+        startPage.onSubmit = { [weak self] text in
+            self?.hideStartPage()
+            self?.load(address: text)
+        }
+        contentContainer.addSubview(startPage)
+
+        findBar.translatesAutoresizingMaskIntoConstraints = false
+        findBar.isHidden = true
+        findBar.onSearch = { [weak self] text, forward in self?.findInPage(text, forward: forward) }
+        findBar.onClose = { [weak self] in self?.findBar.hide() }
+        view.addSubview(findBar)
+
+        NSLayoutConstraint.activate([
+            progressBar.topAnchor.constraint(equalTo: contentContainer.topAnchor),
+            progressBar.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
+            progressBar.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
+            progressBar.heightAnchor.constraint(equalToConstant: 2),
+            startPage.topAnchor.constraint(equalTo: contentContainer.topAnchor),
+            startPage.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
+            startPage.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
+            startPage.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
+            findBar.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
+            findBar.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor, constant: -12),
+            findBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 6)
+        ])
+    }
+
+    private func buildAddressBar() {
         addressBar.backgroundColor = Theme.surface
         addressBar.layer.cornerRadius = 14
         addressBar.layer.cornerCurve = .continuous
@@ -87,69 +138,40 @@ final class BrowserViewController: UIViewController {
         reloadButton.translatesAutoresizingMaskIntoConstraints = false
         reloadButton.addTarget(self, action: #selector(reloadOrStop), for: .touchUpInside)
 
-        [lockIcon, addressField, reloadButton].forEach(addressBar.addSubview)
+        menuButton.translatesAutoresizingMaskIntoConstraints = false
+        menuButton.setImage(UIImage(systemName: "ellipsis"), for: .normal)
+        menuButton.tintColor = Theme.text
+        menuButton.addTarget(self, action: #selector(showMenu), for: .touchUpInside)
+
+        [lockIcon, addressField, reloadButton, menuButton].forEach(addressBar.addSubview)
+        addressSlot.addSubview(addressBar)
+        addressBar.translatesAutoresizingMaskIntoConstraints = false
 
         NSLayoutConstraint.activate([
-            addressBar.heightAnchor.constraint(equalToConstant: 44),
+            addressBar.topAnchor.constraint(equalTo: addressSlot.topAnchor, constant: 6),
+            addressBar.bottomAnchor.constraint(equalTo: addressSlot.bottomAnchor, constant: -6),
+            addressBar.leadingAnchor.constraint(equalTo: addressSlot.leadingAnchor, constant: 12),
+            addressBar.trailingAnchor.constraint(equalTo: addressSlot.trailingAnchor, constant: -12),
             lockIcon.leadingAnchor.constraint(equalTo: addressBar.leadingAnchor, constant: 12),
             lockIcon.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
             lockIcon.widthAnchor.constraint(equalToConstant: 14),
             addressField.leadingAnchor.constraint(equalTo: lockIcon.trailingAnchor, constant: 8),
             addressField.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
             reloadButton.leadingAnchor.constraint(equalTo: addressField.trailingAnchor, constant: 6),
-            reloadButton.trailingAnchor.constraint(equalTo: addressBar.trailingAnchor, constant: -10),
             reloadButton.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
-            reloadButton.widthAnchor.constraint(equalToConstant: 28)
-        ])
-
-        progressBar.translatesAutoresizingMaskIntoConstraints = false
-        progressBar.progressTintColor = Theme.accent
-        progressBar.trackTintColor = .clear
-        contentContainer.translatesAutoresizingMaskIntoConstraints = false
-        contentContainer.clipsToBounds = true
-
-        startPage.translatesAutoresizingMaskIntoConstraints = false
-        startPage.onSubmit = { [weak self] text in
-            self?.hideStartPage()
-            self?.load(address: text)
-        }
-        contentContainer.addSubview(startPage)
-
-        let toolbar = buildToolbar()
-        view.addSubview(addressBar)
-        view.addSubview(progressBar)
-        view.addSubview(contentContainer)
-        view.addSubview(toolbar)
-        toolbar.translatesAutoresizingMaskIntoConstraints = false
-
-        NSLayoutConstraint.activate([
-            addressBar.topAnchor.constraint(equalTo: safe.topAnchor, constant: 6),
-            addressBar.leadingAnchor.constraint(equalTo: safe.leadingAnchor, constant: 12),
-            addressBar.trailingAnchor.constraint(equalTo: safe.trailingAnchor, constant: -12),
-            progressBar.topAnchor.constraint(equalTo: addressBar.bottomAnchor, constant: 4),
-            progressBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            progressBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            progressBar.heightAnchor.constraint(equalToConstant: 2),
-            contentContainer.topAnchor.constraint(equalTo: progressBar.bottomAnchor),
-            contentContainer.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            contentContainer.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            contentContainer.bottomAnchor.constraint(equalTo: toolbar.topAnchor),
-            startPage.topAnchor.constraint(equalTo: contentContainer.topAnchor),
-            startPage.bottomAnchor.constraint(equalTo: contentContainer.bottomAnchor),
-            startPage.leadingAnchor.constraint(equalTo: contentContainer.leadingAnchor),
-            startPage.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor),
-            toolbar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            toolbar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            toolbar.bottomAnchor.constraint(equalTo: safe.bottomAnchor),
-            toolbar.heightAnchor.constraint(equalToConstant: 50)
+            reloadButton.widthAnchor.constraint(equalToConstant: 28),
+            menuButton.leadingAnchor.constraint(equalTo: reloadButton.trailingAnchor, constant: 4),
+            menuButton.trailingAnchor.constraint(equalTo: addressBar.trailingAnchor, constant: -8),
+            menuButton.centerYAnchor.constraint(equalTo: addressBar.centerYAnchor),
+            menuButton.widthAnchor.constraint(equalToConstant: 28)
         ])
     }
 
     private func buildToolbar() -> UIView {
         let toolbar = UIView()
         toolbar.backgroundColor = Theme.background
-        let stack = UIStackView(arrangedSubviews: [backButton, forwardButton, shareButton,
-                                                  homeButton, settingsButton, tabsButton, newTabButton])
+        let stack = UIStackView(arrangedSubviews: [backButton, forwardButton, homeButton,
+                                                  shareButton, tabsButton, newTabButton])
         stack.translatesAutoresizingMaskIntoConstraints = false
         stack.axis = .horizontal
         stack.distribution = .equalCentering
@@ -165,10 +187,9 @@ final class BrowserViewController: UIViewController {
         forwardButton.addTarget(self, action: #selector(goForward), for: .touchUpInside)
         shareButton.addTarget(self, action: #selector(sharePage), for: .touchUpInside)
         homeButton.addTarget(self, action: #selector(goHome), for: .touchUpInside)
-        settingsButton.addTarget(self, action: #selector(showSettings), for: .touchUpInside)
         tabsButton.addTarget(self, action: #selector(showTabs), for: .touchUpInside)
         newTabButton.addTarget(self, action: #selector(openBlankTab), for: .touchUpInside)
-        for button in [backButton, forwardButton, shareButton, homeButton, settingsButton, tabsButton, newTabButton] {
+        for button in [backButton, forwardButton, homeButton, shareButton, tabsButton, newTabButton] {
             button.tintColor = Theme.text
             button.setContentHuggingPriority(.required, for: .horizontal)
         }
@@ -176,7 +197,6 @@ final class BrowserViewController: UIViewController {
         forwardButton.setImage(UIImage(systemName: "chevron.right"), for: .normal)
         shareButton.setImage(UIImage(systemName: "square.and.arrow.up"), for: .normal)
         homeButton.setImage(UIImage(systemName: "house"), for: .normal)
-        settingsButton.setImage(UIImage(systemName: "gearshape"), for: .normal)
         tabsButton.setImage(UIImage(systemName: "square.on.square"), for: .normal)
         newTabButton.setImage(UIImage(systemName: "plus"), for: .normal)
         backButton.isEnabled = false
@@ -218,6 +238,8 @@ final class BrowserViewController: UIViewController {
         BrowserEngine.shared.apply(config: config, matcher: BlocklistSource.matcher())
         BrowserEngine.shared.updateContentBlocker { _ in }
         tabManager.apply(config: config)
+        chrome.setToolbarAtTop(config.toolbarAtTop)
+        applyZoom()
     }
 
     private func attach(_ webView: BrowserWebView?) {
@@ -240,6 +262,9 @@ final class BrowserViewController: UIViewController {
             wk.trailingAnchor.constraint(equalTo: contentContainer.trailingAnchor)
         ])
         currentWebView = webView
+        wk.scrollView.delegate = self
+        wk.pageZoom = CGFloat(config.pageZoom)
+        lastScrollOffset = wk.scrollView.contentOffset.y
         bindChromeUpdates(webView)
         updateStartPageVisibility()
         updateChrome()
@@ -390,6 +415,110 @@ final class BrowserViewController: UIViewController {
         attach(webView)
     }
 
+    // MARK: - Menu
+
+    @objc private func showMenu() {
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        let desktop = config.desktopSiteByDefault
+        sheet.addAction(UIAlertAction(title: desktop ? "Request mobile site" : "Request desktop site",
+                                      style: .default) { [weak self] _ in self?.toggleDesktopSite() })
+        sheet.addAction(UIAlertAction(title: "Find in page", style: .default) { [weak self] _ in self?.showFind() })
+        sheet.addAction(UIAlertAction(title: "Settings", style: .default) { [weak self] _ in self?.showSettings() })
+        sheet.addAction(UIAlertAction(title: "Hide toolbar", style: .default) { [weak self] _ in
+            self?.chrome.setChromeHidden(true, animated: true)
+        })
+        sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        sheet.popoverPresentationController?.sourceView = menuButton
+        present(sheet, animated: true)
+    }
+
+    @objc private func toggleDesktopSite() {
+        config.desktopSiteByDefault.toggle()
+        configStore.save(config)
+        host.reloadConfig()
+        currentWebView?.webView.reload()
+        NotificationCenter.default.post(name: .prismaSettingsChanged, object: nil)
+    }
+
+    // MARK: - Zoom
+
+    @objc private func zoomIn() {
+        changeZoom(by: 1.25)
+    }
+
+    @objc private func zoomOut() {
+        changeZoom(by: 0.8)
+    }
+
+    private func changeZoom(by factor: Double) {
+        var updated = config
+        updated.zoomBy(factor)
+        guard updated.pageZoom != config.pageZoom else { return }
+        config = updated
+        configStore.save(config)
+        applyZoom()
+    }
+
+    /// The configured level applies to every tab, so a reload keeps it.
+    private func applyZoom() {
+        for tab in tabManager.tabs {
+            host.webView(for: tab.id)?.webView.pageZoom = CGFloat(config.pageZoom)
+        }
+    }
+
+    // MARK: - Find in page
+
+    @objc private func showFind() {
+        findBar.show(on: view, top: chrome.addressBar.topAnchor)
+        findBar.update(found: nil)
+    }
+
+    private func findInPage(_ text: String, forward: Bool) {
+        guard let webView = currentWebView?.webView else { return }
+        guard !text.isEmpty else {
+            findBar.update(found: nil)
+            return
+        }
+        let query = WKFindConfiguration()
+        query.backwards = !forward
+        query.wraps = true
+        webView.find(text, configuration: query) { [weak self] result in
+            DispatchQueue.main.async { self?.findBar.update(found: result.matchFound) }
+        }
+    }
+
+    // MARK: - Gestures and chrome visibility
+
+    private func installGestures() {
+        let edgeBack = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleEdgeBack(_:)))
+        edgeBack.edges = .left
+        let edgeForward = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleEdgeForward(_:)))
+        edgeForward.edges = .right
+        view.addGestureRecognizer(edgeBack)
+        view.addGestureRecognizer(edgeForward)
+    }
+
+    @objc private func handleEdgeBack(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        if gesture.state == .ended { goBack() }
+    }
+
+    @objc private func handleEdgeForward(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        if gesture.state == .ended { goForward() }
+    }
+
+    /// Scrolling up hides the chrome, a downward drag brings it back.
+    private func trackScroll(_ scrollView: UIScrollView) {
+        let offset = scrollView.contentOffset.y
+        let delta = offset - lastScrollOffset
+        lastScrollOffset = offset
+        guard config.hideChromeWhileScrolling else { return }
+        if delta > 8 {
+            chrome.setChromeHidden(true, animated: true)
+        } else if delta < -8 {
+            chrome.setChromeHidden(false, animated: true)
+        }
+    }
+
     @objc private func keyboardWillChange(_ note: Notification) {
         guard let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
         let overlap = max(0, view.bounds.maxY - view.convert(frame, from: nil).minY)
@@ -398,6 +527,12 @@ final class BrowserViewController: UIViewController {
 
     @objc private func keyboardWillHide(_ note: Notification) {
         additionalSafeAreaInsets.bottom = 0
+    }
+}
+
+extension BrowserViewController: UIScrollViewDelegate {
+    func scrollViewDidScroll(_ scrollView: UIScrollView) {
+        trackScroll(scrollView)
     }
 }
 

@@ -79,11 +79,22 @@ struct AppConfig: Equatable, Codable {
     var maxCachedTabs: Int = 3
     var maxTabHistory: Int = 100
     var homePage: String = "about:home"
+    /// Extra zoom on top of the user's pinch gestures, as a multiplier.
+    var pageZoom: Double = 1.0
+    var toolbarAtTop: Bool = false
+    /// Chrome slides away while scrolling and returns on a downward swipe.
+    var hideChromeWhileScrolling: Bool = true
 
     var searchEngine: SearchEngine { SearchEngine.named(searchEngineName) }
 
     static let maxCachedTabsRange = 1...6
     static let maxTabHistoryRange = 20...500
+    static let pageZoomRange = 0.5...3.0
+
+    mutating func zoomBy(_ factor: Double) {
+        pageZoom = min(max(pageZoom * factor, AppConfig.pageZoomRange.lowerBound),
+                       AppConfig.pageZoomRange.upperBound)
+    }
 }
 
 protocol ConfigStoring: AnyObject {

@@ -68,6 +68,32 @@ final class AppConfigTests: XCTestCase {
         XCTAssertEqual(UserDefaultsConfigStore(defaults: defaults).load(), AppConfig())
     }
 
+    func testZoomIsClamped() {
+        var config = AppConfig()
+        XCTAssertEqual(config.pageZoom, 1.0)
+        config.zoomBy(1.5)
+        XCTAssertEqual(config.pageZoom, 1.5, accuracy: 0.0001)
+        config.zoomBy(100)
+        XCTAssertEqual(config.pageZoom, AppConfig.pageZoomRange.upperBound, accuracy: 0.0001)
+        config.zoomBy(0.0001)
+        XCTAssertEqual(config.pageZoom, AppConfig.pageZoomRange.lowerBound, accuracy: 0.0001)
+    }
+
+    func testNewSettingsRoundTrip() {
+        let defaults = UserDefaults(suiteName: "com.prisma.tests.zoom")!
+        defaults.removePersistentDomain(forName: "com.prisma.tests.zoom")
+        let store = UserDefaultsConfigStore(defaults: defaults)
+        var config = store.load()
+        config.pageZoom = 1.75
+        config.toolbarAtTop = true
+        config.hideChromeWhileScrolling = false
+        store.save(config)
+        let reloaded = UserDefaultsConfigStore(defaults: defaults).load()
+        XCTAssertEqual(reloaded.pageZoom, 1.75)
+        XCTAssertTrue(reloaded.toolbarAtTop)
+        XCTAssertFalse(reloaded.hideChromeWhileScrolling)
+    }
+
     func testSearchEngineLookup() {
         XCTAssertEqual(SearchEngine.named("Google").name, "Google")
         XCTAssertEqual(SearchEngine.named("Nope").name, "DuckDuckGo")

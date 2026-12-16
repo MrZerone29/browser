@@ -128,6 +128,7 @@ public class UISearchController: UIViewController {
     public required init?(coder: NSCoder) { fatalError() }
 }
 public class UIView: UIResponder {
+    public private(set) var superview: UIView?
     public var frame = CGRect()
     public var bounds = CGRect()
     public var center = CGPoint()
@@ -152,7 +153,7 @@ public class UIView: UIResponder {
     // no init() to override. A default argument keeps super.init() working.
     public init(frame: CGRect = CGRect()) { super.init(); self.frame = frame }
     public required init?(coder: NSCoder) { super.init() }
-    public func addSubview(_ view: UIView) {}
+    public func addSubview(_ view: UIView) { view.superview = self }
     public func insertSubview(_ view: UIView, belowSubview siblingSubview: UIView) {}
     public func insertSubview(_ view: UIView, aboveSubview siblingSubview: UIView) {}
     public func insertSubview(_ view: UIView, at index: Int) {}
@@ -240,6 +241,7 @@ public struct NSLayoutConstraint {
     public enum Axis { case horizontal, vertical }
     public enum Priority: Float { case required = 1000, defaultHigh = 750, defaultLow = 250 }
     public var priority: Priority = .required
+    public var isActive = false
     public static func activate(_ constraints: [NSLayoutConstraint]) {}
     public static func deactivate(_ constraints: [NSLayoutConstraint]) {}
 }
@@ -324,6 +326,8 @@ public extension UIControl {
         public init(rawValue: UInt) { self.rawValue = rawValue }
         public static let touchUpInside = Event(rawValue: 1 << 0)
         public static let valueChanged = Event(rawValue: 1 << 1)
+        public static let touchDown = Event(rawValue: 1 << 2)
+        public static let touchesBegan = Event(rawValue: 1 << 3)
     }
     struct State: OptionSet {
         public let rawValue: UInt
@@ -387,6 +391,7 @@ public final class UITextField: UIView {
     public var rightViewMode: ViewMode = .never
     public var delegate: UITextFieldDelegate?
     public var isSecureTextEntry = false
+    public var adjustsFontForContentSizeCategory = false
     public override init(frame: CGRect = CGRect()) { super.init(frame: frame) }
     public required init?(coder: NSCoder) { super.init(frame: CGRect()) }
     public func becomeFirstResponder() -> Bool { true }
@@ -643,6 +648,29 @@ public class UIGestureRecognizer: NSObject {
 public final class UITapGestureRecognizer: UIGestureRecognizer {
     public convenience init(target: Any?, action: Selector?) { self.init() }
     public var numberOfTapsRequired = 1
+}
+public final class UIPanGestureRecognizer: UIGestureRecognizer {
+    public convenience init(target: Any?, action: Selector?) { self.init() }
+    public func translation(in view: UIView?) -> CGPoint { CGPoint() }
+    public func velocity(in view: UIView?) -> CGPoint { CGPoint() }
+    public func setTranslation(_ translation: CGPoint, in view: UIView?) {}
+}
+public final class UIPinchGestureRecognizer: UIGestureRecognizer {
+    public convenience init(target: Any?, action: Selector?) { self.init() }
+    public var scale: CGFloat = 1
+}
+public final class UIScreenEdgePanGestureRecognizer: UIGestureRecognizer {
+    public enum Edges: UInt { case none = 0, left = 1, right = 2, top = 4, bottom = 8 }
+    public convenience init(target: Any?, action: Selector?) { self.init() }
+    public var edges: Edges = .none
+}
+public final class UIRefreshControl: UIView {
+    public init() { super.init(frame: CGRect()) }
+    public required init?(coder: NSCoder) { super.init(frame: CGRect()) }
+    public func addTarget(_ target: Any?, action: Selector?, for controlEvents: UIControl.Event) {}
+    public func beginRefreshing() {}
+    public func endRefreshing() {}
+    public var isRefreshing: Bool { false }
 }
 public final class UIGraphicsImageRenderer: NSObject {
     public struct Format {
