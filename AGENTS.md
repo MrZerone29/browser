@@ -19,3 +19,11 @@
   IPA as a release asset on every push to `main`.
 - The extension Info.plist must keep a non-empty `CFBundleName`, otherwise the
   appex builds but cannot be installed.
+
+## Versioning
+
+Every build from CI is versioned `0.<run number>` (MARKETING_VERSION) with the
+run number as CURRENT_PROJECT_VERSION, injected in the workflow before
+`xcodegen generate`. Releases are tagged `v0.<run number>`, and the Settings
+screen shows the version. Bump the version for every fix or update so builds are
+easy to tell apart.

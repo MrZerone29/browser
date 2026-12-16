@@ -15,6 +15,9 @@ env:
   PROJECT: Prisma.xcodeproj
   # Signing is skipped when these secrets are absent, so forks stay green.
   HAS_SIGNING: ${{ secrets.BUILD_CERTIFICATE_BASE64 != '' && secrets.PROVISIONING_PROFILE_BASE64 != '' }}
+  # Every build gets a distinct version so updates and fixes are easy to tell
+  # apart: 0.<run number>, with the run number as the inner build number.
+  APP_VERSION: 0.${{ github.run_number }}
 
 jobs:
   build:
@@ -45,7 +48,10 @@ jobs:
           xcodegen version
 
       - name: Generate Xcode project
-        run: xcodegen generate --spec project.yml
+        run: |
+          sed -i '' -e "s/MARKETING_VERSION: \"1.0\"/MARKETING_VERSION: \"$APP_VERSION\"/" \
+                    -e "s/CURRENT_PROJECT_VERSION: \"1\"/CURRENT_PROJECT_VERSION: \"$GITHUB_RUN_NUMBER\"/" project.yml
+          xcodegen generate --spec project.yml
 
       # Unsigned simulator build: proves the code compiles for every Swift file.
       - name: Build for simulator
@@ -176,13 +182,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${GITHUB_RUN_NUMBER}"
+          TAG="v${APP_VERSION}"
           IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$IPA" --clobber
           else
             gh release create "$TAG" "$IPA" \
-              --title "Prisma $TAG" \
+              --title "Prisma ${APP_VERSION}" \
               --notes "Automated IPA build from ${GITHUB_SHA:0:7} ($GITHUB_REF_NAME).\n\nThe IPA is unsigned unless signing secrets are configured; re-sign it before installing on a device." \
               --latest
           fi
