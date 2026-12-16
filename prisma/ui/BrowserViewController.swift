@@ -16,7 +16,6 @@ final class BrowserViewController: UIViewController {
     private let addressField = UITextField()
     private let lockIcon = UIImageView()
     private let reloadButton = UIButton(type: .system)
-    private let contentContainer = UIView()
     private let backButton = UIButton(type: .system)
     private let forwardButton = UIButton(type: .system)
     private let shareButton = UIButton(type: .system)
@@ -30,7 +29,6 @@ final class BrowserViewController: UIViewController {
     private lazy var chrome = ChromeContainerView(addressBar: addressSlot, toolbar: buildToolbar())
     private let addressSlot = UIView()
     private var lastScrollOffset: CGFloat = 0
-    private var didRevealChromeOnDrag = false
     var settingsPresenter: SettingsPresenter?
 
     init(configStore: ConfigStoring, scriptStore: UserScriptStore, gmStore: GMValueStore) {
@@ -254,6 +252,7 @@ final class BrowserViewController: UIViewController {
         currentWebView?.webView.removeFromSuperview()
         let wk = webView.webView
         wk.translatesAutoresizingMaskIntoConstraints = false
+        let contentContainer = chrome.contentContainer
         contentContainer.insertSubview(wk, belowSubview: startPage)
         NSLayoutConstraint.activate([
             wk.topAnchor.constraint(equalTo: contentContainer.topAnchor),
