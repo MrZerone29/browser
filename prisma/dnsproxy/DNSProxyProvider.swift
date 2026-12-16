@@ -38,7 +38,7 @@ final class DNSProxyProvider: NEDNSProxyProvider {
 
     /// Resolves every datagram concurrently (each DoH call blocks its thread)
     /// and writes the replies back in the original order once all are done.
-    private func answer(_ datagrams: [Data], from endpoints: [NWHostEndpoint], on udp: NEAppProxyUDPFlow) {
+    private func answer(_ datagrams: [Data], from endpoints: [NWEndpoint], on udp: NEAppProxyUDPFlow) {
         guard let resolver = resolver else {
             udp.closeWriteWithError(nil)
             return
@@ -57,7 +57,7 @@ final class DNSProxyProvider: NEDNSProxyProvider {
 
         group.notify(queue: queue) {
             var responses: [Data] = []
-            var responseEndpoints: [NWHostEndpoint] = []
+            var responseEndpoints: [NWEndpoint] = []
             for (index, reply) in collector.replies.enumerated() {
                 guard let reply = reply, !reply.isEmpty, endpoints.indices.contains(index) else { continue }
                 responses.append(reply)

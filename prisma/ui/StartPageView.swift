@@ -18,12 +18,14 @@ final class StartPageView: UIView, UITextFieldDelegate {
         backgroundColor = Theme.background
 
         titleLabel.text = "Prisma"
-        titleLabel.font = .systemFont(ofSize: 34, weight: .bold)
+        titleLabel.font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: .systemFont(ofSize: 34, weight: .bold))
+        titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = Theme.text
         titleLabel.textAlignment = .center
 
         subtitleLabel.text = "No history saved · Cookies kept"
-        subtitleLabel.font = .systemFont(ofSize: 13)
+        subtitleLabel.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13))
+        subtitleLabel.adjustsFontForContentSizeCategory = true
         subtitleLabel.textColor = Theme.secondaryText
         subtitleLabel.textAlignment = .center
 

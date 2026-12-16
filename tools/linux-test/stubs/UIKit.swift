@@ -295,6 +295,7 @@ public class UILabel: UIView {
     public var numberOfLines = 1
     public var lineBreakMode: NSLineBreakMode = .byTruncatingTail
     public var adjustsFontSizeToFitWidth = false
+    public var adjustsFontForContentSizeCategory = false
     public var minimumScaleFactor: CGFloat = 1
 }
 public enum NSTextAlignment { case left, center, right, justified, natural }
@@ -310,6 +311,11 @@ public class UIFont {
     public class func systemFont(ofSize size: CGFloat, weight: Weight) -> UIFont { UIFont() }
     public class func boldSystemFont(ofSize size: CGFloat) -> UIFont { UIFont() }
     public class func monospacedSystemFont(ofSize size: CGFloat, weight: Weight) -> UIFont { UIFont() }
+}
+public final class UIFontMetrics: NSObject {
+    public enum TextStyle { case largeTitle, title1, title2, title3, headline, subheadline, body, callout, footnote, caption1, caption2 }
+    public init(forTextStyle textStyle: TextStyle) {}
+    public func scaledFont(for font: UIFont) -> UIFont { font }
 }
 public enum UIControl {}
 public extension UIControl {

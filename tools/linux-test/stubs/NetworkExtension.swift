@@ -29,8 +29,8 @@ open class NEAppProxyFlow: NSObject {
     public var metaData: NEFlowMetaData? { nil }
 }
 public final class NEAppProxyUDPFlow: NEAppProxyFlow {
-    public func readDatagrams(completionHandler: @escaping ([Data]?, [NWHostEndpoint]?, Error?) -> Void) {}
-    public func writeDatagrams(_ datagrams: [Data], sentBy remoteEndpoints: [NWHostEndpoint],
+    public func readDatagrams(completionHandler: @escaping ([Data]?, [NWEndpoint]?, Error?) -> Void) {}
+    public func writeDatagrams(_ datagrams: [Data], sentBy remoteEndpoints: [NWEndpoint],
                                completionHandler: @escaping (Error?) -> Void) {}
 }
 public final class NEAppProxyTCPFlow: NEAppProxyFlow {}

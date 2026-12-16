@@ -127,12 +127,14 @@ final class TabCell: UICollectionViewCell {
         placeholder.backgroundColor = Theme.background.withAlphaComponent(0.4)
 
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.font = UIFontMetrics(forTextStyle: .subheadline).scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
+        titleLabel.adjustsFontForContentSizeCategory = true
         titleLabel.textColor = Theme.text
         titleLabel.numberOfLines = 1
 
         hostLabel.translatesAutoresizingMaskIntoConstraints = false
-        hostLabel.font = .systemFont(ofSize: 11)
+        hostLabel.font = UIFontMetrics(forTextStyle: .caption2).scaledFont(for: .systemFont(ofSize: 11))
+        hostLabel.adjustsFontForContentSizeCategory = true
         hostLabel.textColor = Theme.secondaryText
         hostLabel.numberOfLines = 1
 

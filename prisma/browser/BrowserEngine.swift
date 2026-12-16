@@ -76,9 +76,9 @@ final class BrowserEngine {
             return
         }
         let domains = matcher.domains.sorted()
-        var hasher = Hasher()
-        domains.forEach { hasher.combine($0) }
-        let signature = hasher.finalize()
+        // Hasher is randomly seeded per process, which would give a new
+        // identifier on every launch and force a recompile each time.
+        let signature = Int(bitPattern: UInt(truncatingIfNeeded: BrowserEngine.stableHash(domains.joined(separator: "\n"))))
         if signature == ruleListSignature, ruleList != nil {
             completion?(true)
             return
@@ -104,6 +104,16 @@ final class BrowserEngine {
                 }
             }
         }
+    }
+
+    /// FNV-1a, so the identifier is identical across launches.
+    static func stableHash(_ string: String) -> UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in string.utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x1000_0000_01b3
+        }
+        return hash
     }
 
     /// WebKit caps rule lists, so rules are split into url-filter chunks.
